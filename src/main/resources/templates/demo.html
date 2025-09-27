@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo GraphQL - Đơn Giản</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .demo-section {
+            margin: 30px 0;
+            padding: 20px;
+            border-radius: 10px;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .result-box {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .btn-demo {
+            margin: 5px;
+            padding: 10px 20px;
+            border-radius: 25px;
+        }
+        .product-card {
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            background: white;
+        }
+        .price {
+            color: #28a745;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container py-4">
+        <div class="text-center mb-5">
+            <h1><i class="fas fa-rocket me-3"></i>Demo GraphQL Đơn Giản</h1>
+            <p class="lead">Thử nghiệm các tính năng cơ bản</p>
+            <a href="/" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-2"></i>Về Trang Chủ
+            </a>
+        </div>
+
+        <!-- 1. Hiển thị sản phẩm theo giá -->
+        <div class="demo-section">
+            <h3><i class="fas fa-sort-amount-up me-2"></i>1. Xem Sản Phẩm Theo Giá (Thấp → Cao)</h3>
+            <p class="text-muted">Hiển thị tất cả sản phẩm được sắp xếp từ giá thấp đến cao</p>
+            
+            <button class="btn btn-primary btn-demo" onclick="loadProductsByPrice()">
+                <i class="fas fa-play me-2"></i>Xem Sản Phẩm
+            </button>
+            
+            <div id="priceResults" class="result-box" style="display: none;">
+                <div class="text-center">
+                    <i class="fas fa-spinner fa-spin me-2"></i>Đang tải...
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Lọc sản phẩm theo danh mục -->
+        <div class="demo-section">
+            <h3><i class="fas fa-filter me-2"></i>2. Lọc Sản Phẩm Theo Danh Mục</h3>
+            <p class="text-muted">Chọn danh mục để xem các sản phẩm thuộc danh mục đó</p>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <button class="btn btn-info btn-demo" onclick="loadProductsByCategory(1)">
+                        <i class="fas fa-laptop me-2"></i>Electronics (ID: 1)
+                    </button>
+                    <button class="btn btn-warning btn-demo" onclick="loadProductsByCategory(2)">
+                        <i class="fas fa-book me-2"></i>Books (ID: 2)
+                    </button>
+                    <button class="btn btn-success btn-demo" onclick="loadProductsByCategory(3)">
+                        <i class="fas fa-tshirt me-2"></i>Clothing (ID: 3)
+                    </button>
+                </div>
+            </div>
+            
+            <div id="categoryResults" class="result-box" style="display: none;">
+                <div class="text-center">
+                    <i class="fas fa-spinner fa-spin me-2"></i>Đang tải...
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Thông tin tổng quan -->
+        <div class="demo-section">
+            <h3><i class="fas fa-chart-bar me-2"></i>3. Thông Tin Tổng Quan</h3>
+            <p class="text-muted">Xem tổng số lượng dữ liệu trong hệ thống</p>
+            
+            <button class="btn btn-secondary btn-demo" onclick="loadSummary()">
+                <i class="fas fa-eye me-2"></i>Xem Tổng Quan
+            </button>
+            
+            <div id="summaryResults" class="result-box" style="display: none;">
+                <div class="text-center">
+                    <i class="fas fa-spinner fa-spin me-2"></i>Đang tải...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // GraphQL request function
+        async function graphqlRequest(query, variables = {}) {
+            try {
+                const response = await fetch('/graphql', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        query: query,
+                        variables: variables
+                    })
+                });
+                const result = await response.json();
+                if (result.errors) {
+                    console.error('GraphQL errors:', result.errors);
+                    return null;
+                }
+                return result.data;
+            } catch (error) {
+                console.error('Request failed:', error);
+                return null;
+            }
+        }
+
+        // 1. Load products by price
+        async function loadProductsByPrice() {
+            const resultsDiv = document.getElementById('priceResults');
+            resultsDiv.style.display = 'block';
+            
+            const query = `
+                query {
+                    getProductsOrderByPrice {
+                        id
+                        title
+                        price
+                        quantity
+                        desc
+                        user {
+                            fullname
+                        }
+                        category {
+                            name
+                        }
+                    }
+                }
+            `;
+            
+            const data = await graphqlRequest(query);
+            if (data && data.getProductsOrderByPrice) {
+                displayProducts(data.getProductsOrderByPrice, resultsDiv);
+            } else {
+                resultsDiv.innerHTML = '<div class="text-danger">Lỗi khi tải dữ liệu</div>';
+            }
+        }
+
+        // 2. Load products by category
+        async function loadProductsByCategory(categoryId) {
+            const resultsDiv = document.getElementById('categoryResults');
+            resultsDiv.style.display = 'block';
+            resultsDiv.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin me-2"></i>Đang tải...</div>';
+            
+            const query = `
+                query GetProductsByCategory($categoryId: ID!) {
+                    getProductsByCategory(categoryId: $categoryId) {
+                        id
+                        title
+                        price
+                        quantity
+                        desc
+                        user {
+                            fullname
+                        }
+                        category {
+                            name
+                        }
+                    }
+                }
+            `;
+            
+            const data = await graphqlRequest(query, { categoryId: categoryId.toString() });
+            if (data && data.getProductsByCategory) {
+                displayProducts(data.getProductsByCategory, resultsDiv);
+            } else {
+                resultsDiv.innerHTML = '<div class="text-danger">Không tìm thấy sản phẩm nào</div>';
+            }
+        }
+
+        // 3. Load summary
+        async function loadSummary() {
+            const resultsDiv = document.getElementById('summaryResults');
+            resultsDiv.style.display = 'block';
+            resultsDiv.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin me-2"></i>Đang tải...</div>';
+            
+            const query = `
+                query {
+                    getAllProducts {
+                        id
+                    }
+                    getAllUsers {
+                        id
+                    }
+                    getAllCategories {
+                        id
+                    }
+                }
+            `;
+            
+            const data = await graphqlRequest(query);
+            if (data) {
+                const productsCount = data.getAllProducts ? data.getAllProducts.length : 0;
+                const usersCount = data.getAllUsers ? data.getAllUsers.length : 0;
+                const categoriesCount = data.getAllCategories ? data.getAllCategories.length : 0;
+                
+                resultsDiv.innerHTML = `
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <div class="card border-primary">
+                                <div class="card-body">
+                                    <i class="fas fa-box fa-2x text-primary mb-2"></i>
+                                    <h4 class="text-primary">${productsCount}</h4>
+                                    <p class="mb-0">Sản Phẩm</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card border-success">
+                                <div class="card-body">
+                                    <i class="fas fa-users fa-2x text-success mb-2"></i>
+                                    <h4 class="text-success">${usersCount}</h4>
+                                    <p class="mb-0">Người Dùng</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card border-info">
+                                <div class="card-body">
+                                    <i class="fas fa-tags fa-2x text-info mb-2"></i>
+                                    <h4 class="text-info">${categoriesCount}</h4>
+                                    <p class="mb-0">Danh Mục</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultsDiv.innerHTML = '<div class="text-danger">Lỗi khi tải dữ liệu</div>';
+            }
+        }
+
+        // Display products function
+        function displayProducts(products, container) {
+            if (!products || products.length === 0) {
+                container.innerHTML = '<div class="text-muted text-center">Không có sản phẩm nào</div>';
+                return;
+            }
+
+            let html = `<h5><i class="fas fa-list me-2"></i>Tìm thấy ${products.length} sản phẩm:</h5>`;
+            
+            products.forEach(product => {
+                const price = new Intl.NumberFormat('vi-VN', { 
+                    style: 'currency', 
+                    currency: 'VND' 
+                }).format(product.price);
+                
+                html += `
+                    <div class="product-card">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <h6 class="mb-1"><strong>${product.title}</strong></h6>
+                                <small class="text-muted">${product.desc || 'Không có mô tả'}</small>
+                            </div>
+                            <div class="col-md-2">
+                                <span class="price">${price}</span>
+                            </div>
+                            <div class="col-md-2">
+                                <span class="badge bg-info">SL: ${product.quantity}</span>
+                            </div>
+                            <div class="col-md-2">
+                                <small class="text-muted">
+                                    ${product.category ? product.category.name : 'Chưa phân loại'}<br>
+                                    <em>${product.user ? product.user.fullname : 'N/A'}</em>
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
