@@ -88,34 +88,49 @@
                     <div class="row">
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Tên Sản Phẩm *</label>
-                            <input type="text" id="productTitle" class="form-control" placeholder="Nhập tên sản phẩm" required>
+                            <input type="text" id="productTitle" class="form-control" 
+                                   placeholder="Nhập tên sản phẩm" maxlength="100" required>
+                            <div class="invalid-feedback" id="titleError"></div>
                         </div>
                         <div class="col-md-2 mb-3">
                             <label class="form-label">Số Lượng *</label>
-                            <input type="number" id="productQuantity" class="form-control" placeholder="0" min="0" required>
+                            <input type="number" id="productQuantity" class="form-control" 
+                                   placeholder="0" min="1" required>
+                            <div class="invalid-feedback" id="quantityError"></div>
                         </div>
                         <div class="col-md-2 mb-3">
                             <label class="form-label">Giá (VNĐ) *</label>
-                            <input type="number" id="productPrice" class="form-control" placeholder="0" step="0.01" min="0" required>
+                            <input type="number" id="productPrice" class="form-control" 
+                                   placeholder="0.00" min="0.01" step="0.01" required>
+                            <div class="invalid-feedback" id="priceError"></div>
                         </div>
                         <div class="col-md-2 mb-3">
-                            <label class="form-label">ID Người Dùng *</label>
-                            <input type="number" id="productUserId" class="form-control" placeholder="1" min="1" required>
+                            <label class="form-label">User ID *</label>
+                            <input type="number" id="productUserId" class="form-control" 
+                                   placeholder="Nhập User ID" min="1" required>
+                            <div class="invalid-feedback" id="userIdError"></div>
                         </div>
                         <div class="col-md-2 mb-3">
-                            <label class="form-label">ID Danh Mục</label>
-                            <input type="number" id="productCategoryId" class="form-control" placeholder="1" min="1">
+                            <label class="form-label">Category ID</label>
+                            <input type="number" id="productCategoryId" class="form-control" 
+                                   placeholder="Tùy chọn" min="1">
+                            <div class="invalid-feedback" id="categoryIdError"></div>
                         </div>
                     </div>
                     <div class="row">
-                        <div class="col-md-8 mb-3">
+                        <div class="col-12 mb-3">
                             <label class="form-label">Mô Tả</label>
-                            <textarea id="productDesc" class="form-control" placeholder="Nhập mô tả sản phẩm..." rows="2"></textarea>
+                            <textarea id="productDesc" class="form-control" rows="3" 
+                                      placeholder="Nhập mô tả sản phẩm" maxlength="255"></textarea>
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">&nbsp;</label>
-                            <button type="submit" class="btn btn-success btn-custom w-100">
-                                <i class="fas fa-plus me-2"></i>Thêm Sản Phẩm
+                    </div>
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <button type="submit" class="btn btn-primary btn-custom me-2">
+                                <i class="fas fa-plus-circle me-2"></i>Thêm Sản Phẩm
+                            </button>
+                            <button type="reset" class="btn btn-secondary btn-custom" onclick="clearValidationErrors()">
+                                <i class="fas fa-eraser me-2"></i>Làm Mới
                             </button>
                         </div>
                     </div>
@@ -340,36 +355,113 @@
             }
         }
 
+        // Validation functions
+        function validateProductForm() {
+            clearValidationErrors();
+            let isValid = true;
+            
+            const title = document.getElementById('productTitle').value.trim();
+            const quantity = document.getElementById('productQuantity').value;
+            const price = document.getElementById('productPrice').value;
+            const userId = document.getElementById('productUserId').value;
+            
+            // Validate title
+            if (!title) {
+                showFieldError('productTitle', 'titleError', 'Tên sản phẩm không được để trống');
+                isValid = false;
+            } else if (title.length < 2 || title.length > 200) {
+                showFieldError('productTitle', 'titleError', 'Tên sản phẩm phải từ 2-200 ký tự');
+                isValid = false;
+            }
+            
+            // Validate quantity
+            if (!quantity || quantity < 0) {
+                showFieldError('productQuantity', 'quantityError', 'Số lượng phải lớn hơn hoặc bằng 0');
+                isValid = false;
+            }
+            
+            // Validate price
+            if (!price || parseFloat(price) <= 0) {
+                showFieldError('productPrice', 'priceError', 'Giá phải lớn hơn 0');
+                isValid = false;
+            }
+            
+            // Validate userId
+            if (!userId || parseInt(userId) < 1) {
+                showFieldError('productUserId', 'userIdError', 'ID người dùng không hợp lệ');
+                isValid = false;
+            }
+            
+            return isValid;
+        }
+
+        function showFieldError(fieldId, errorId, message) {
+            const field = document.getElementById(fieldId);
+            const errorDiv = document.getElementById(errorId);
+            
+            field.classList.add('is-invalid');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function clearValidationErrors() {
+            const fields = ['productTitle', 'productQuantity', 'productPrice', 'productUserId', 'productCategoryId'];
+            const errors = ['titleError', 'quantityError', 'priceError', 'userIdError', 'categoryIdError'];
+            
+            fields.forEach(fieldId => {
+                document.getElementById(fieldId).classList.remove('is-invalid');
+            });
+            
+            errors.forEach(errorId => {
+                const errorDiv = document.getElementById(errorId);
+                errorDiv.textContent = '';
+                errorDiv.style.display = 'none';
+            });
+        }
+
         // Form submission
         document.getElementById('productForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             
+            // Validate form before submission
+            if (!validateProductForm()) {
+                return;
+            }
+            
             const input = {
-                title: document.getElementById('productTitle').value,
+                title: document.getElementById('productTitle').value.trim(),
                 quantity: parseInt(document.getElementById('productQuantity').value),
                 price: parseFloat(document.getElementById('productPrice').value),
-                desc: document.getElementById('productDesc').value,
+                desc: document.getElementById('productDesc').value.trim(),
                 userId: parseInt(document.getElementById('productUserId').value),
                 categoryId: document.getElementById('productCategoryId').value ? parseInt(document.getElementById('productCategoryId').value) : null
             };
 
-            const query = `
-                mutation CreateProduct($input: ProductInput!) {
-                    createProduct(input: $input) {
-                        id
-                        title
-                        quantity
-                        price
-                        desc
+            try {
+                const query = `
+                    mutation CreateProduct($input: ProductInput!) {
+                        createProduct(input: $input) {
+                            id
+                            title
+                            quantity
+                            price
+                            desc
+                        }
                     }
+                `;
+                
+                const data = await graphqlRequest(query, { input: input });
+                if (data && data.createProduct) {
+                    showSuccessAlert('Thêm sản phẩm thành công!');
+                    document.getElementById('productForm').reset();
+                    clearValidationErrors();
+                    loadAllProducts(); // Refresh the list
+                } else {
+                    showErrorAlert('Có lỗi xảy ra khi thêm sản phẩm!');
                 }
-            `;
-            
-            const data = await graphqlRequest(query, { input: input });
-            if (data && data.createProduct) {
-                showSuccessAlert('Thêm sản phẩm thành công!');
-                document.getElementById('productForm').reset();
-                loadAllProducts(); // Refresh the list
+            } catch (error) {
+                console.error('Error creating product:', error);
+                showErrorAlert('Có lỗi xảy ra khi thêm sản phẩm!');
             }
         });
 

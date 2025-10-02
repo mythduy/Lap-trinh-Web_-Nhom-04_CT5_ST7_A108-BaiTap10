@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Categories Management</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 </head>
 <body>
@@ -22,14 +23,23 @@
             <div class="card-body">
                 <form id="categoryForm">
                     <div class="row">
-                        <div class="col-md-5">
-                            <input type="text" id="categoryName" class="form-control" placeholder="Category Name" required>
+                        <div class="col-md-5 mb-3">
+                            <label class="form-label">Tên Danh Mục <span class="text-danger">*</span></label>
+                            <input type="text" id="categoryName" class="form-control" 
+                                   placeholder="Nhập tên danh mục" maxlength="100" required>
+                            <div id="nameError" class="invalid-feedback"></div>
                         </div>
-                        <div class="col-md-5">
-                            <input type="text" id="categoryImages" class="form-control" placeholder="Image URL">
+                        <div class="col-md-5 mb-3">
+                            <label class="form-label">Hình Ảnh URL</label>
+                            <input type="url" id="categoryImages" class="form-control" 
+                                   placeholder="https://example.com/image.jpg" maxlength="255">
+                            <div id="imagesError" class="invalid-feedback"></div>
                         </div>
-                        <div class="col-md-2">
-                            <button type="submit" class="btn btn-success w-100">Add Category</button>
+                        <div class="col-md-2 mb-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="fas fa-plus me-2"></i>Thêm Danh Mục
+                            </button>
                         </div>
                     </div>
                 </form>
@@ -226,30 +236,97 @@
             }
         }
 
+        // Validation functions
+        function validateCategoryForm() {
+            clearValidationErrors();
+            let isValid = true;
+
+            const name = document.getElementById('categoryName').value.trim();
+            const images = document.getElementById('categoryImages').value.trim();
+
+            // Validate name
+            if (!name) {
+                showFieldError('categoryName', 'nameError', 'Tên danh mục là bắt buộc');
+                isValid = false;
+            } else if (name.length > 100) {
+                showFieldError('categoryName', 'nameError', 'Tên danh mục không được vượt quá 100 ký tự');
+                isValid = false;
+            }
+
+            // Validate images URL if provided
+            if (images) {
+                const urlPattern = /^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/;
+                if (!urlPattern.test(images)) {
+                    showFieldError('categoryImages', 'imagesError', 'URL hình ảnh không hợp lệ');
+                    isValid = false;
+                } else if (images.length > 255) {
+                    showFieldError('categoryImages', 'imagesError', 'URL hình ảnh không được vượt quá 255 ký tự');
+                    isValid = false;
+                }
+            }
+
+            return isValid;
+        }
+
+        function showFieldError(fieldId, errorId, message) {
+            const field = document.getElementById(fieldId);
+            const errorDiv = document.getElementById(errorId);
+            
+            field.classList.add('is-invalid');
+            errorDiv.textContent = message;
+        }
+
+        function clearValidationErrors() {
+            const fields = ['categoryName', 'categoryImages'];
+            fields.forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                field.classList.remove('is-invalid', 'is-valid');
+            });
+            
+            const errorDivs = ['nameError', 'imagesError'];
+            errorDivs.forEach(errorId => {
+                const errorDiv = document.getElementById(errorId);
+                if (errorDiv) errorDiv.textContent = '';
+            });
+        }
+
         // Form submission
         document.getElementById('categoryForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             
+            // Validate form before submission
+            if (!validateCategoryForm()) {
+                return;
+            }
+            
             const input = {
-                name: document.getElementById('categoryName').value,
-                images: document.getElementById('categoryImages').value
+                name: document.getElementById('categoryName').value.trim(),
+                images: document.getElementById('categoryImages').value.trim()
             };
 
-            const query = `
-                mutation CreateCategory($input: CategoryInput!) {
-                    createCategory(input: $input) {
-                        id
-                        name
-                        images
+            try {
+                const query = `
+                    mutation CreateCategory($input: CategoryInput!) {
+                        createCategory(input: $input) {
+                            id
+                            name
+                            images
+                        }
                     }
+                `;
+                
+                const data = await graphqlRequest(query, { input: input });
+                if (data && data.createCategory) {
+                    alert('Danh mục đã được tạo thành công!');
+                    document.getElementById('categoryForm').reset();
+                    clearValidationErrors();
+                    loadAllCategories(); // Refresh the list
+                } else {
+                    alert('Có lỗi xảy ra khi tạo danh mục!');
                 }
-            `;
-            
-            const data = await graphqlRequest(query, { input: input });
-            if (data && data.createCategory) {
-                alert('Category created successfully!');
-                document.getElementById('categoryForm').reset();
-                loadAllCategories(); // Refresh the list
+            } catch (error) {
+                console.error('Error creating category:', error);
+                alert('Có lỗi xảy ra khi tạo danh mục!');
             }
         });
 

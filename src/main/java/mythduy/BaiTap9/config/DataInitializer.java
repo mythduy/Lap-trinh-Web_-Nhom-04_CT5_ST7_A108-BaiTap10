@@ -28,27 +28,33 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        // Create sample users
+        // Create sample users with roles
+        
+        // Admin user
+        User admin = new User();
+        admin.setFullname("Admin User");
+        admin.setEmail("admin@demo.com");
+        admin.setPassword("admin123");
+        admin.setPhone("0123456789");
+        admin.setRole(User.Role.ADMIN);
+        admin = userRepository.save(admin);
+
+        // Regular users
         User user1 = new User();
         user1.setFullname("Nguyen Van A");
-        user1.setEmail("nguyenvana@example.com");
-        user1.setPassword("password123");
-        user1.setPhone("0123456789");
+        user1.setEmail("user@demo.com");
+        user1.setPassword("user123");
+        user1.setPhone("0987654321");
+        user1.setRole(User.Role.USER);
         user1 = userRepository.save(user1);
 
         User user2 = new User();
         user2.setFullname("Tran Thi B");
         user2.setEmail("tranthib@example.com");
         user2.setPassword("password456");
-        user2.setPhone("0987654321");
+        user2.setPhone("0555666777");
+        user2.setRole(User.Role.USER);
         user2 = userRepository.save(user2);
-
-        User user3 = new User();
-        user3.setFullname("Le Van C");
-        user3.setEmail("levanc@example.com");
-        user3.setPassword("password789");
-        user3.setPhone("0555666777");
-        user3 = userRepository.save(user3);
 
         // Create sample categories
         Category category1 = new Category();
@@ -67,6 +73,12 @@ public class DataInitializer implements CommandLineRunner {
         category3 = categoryRepository.save(category3);
 
         // Create many-to-many relationships between users and categories
+        Set<Category> adminCategories = new HashSet<>();
+        adminCategories.add(category1);
+        adminCategories.add(category2);
+        adminCategories.add(category3);
+        admin.setCategories(adminCategories);
+
         Set<Category> user1Categories = new HashSet<>();
         user1Categories.add(category1);
         user1Categories.add(category2);
@@ -77,15 +89,10 @@ public class DataInitializer implements CommandLineRunner {
         user2Categories.add(category3);
         user2.setCategories(user2Categories);
 
-        Set<Category> user3Categories = new HashSet<>();
-        user3Categories.add(category1);
-        user3Categories.add(category3);
-        user3.setCategories(user3Categories);
-
         // Save users with categories
+        userRepository.save(admin);
         userRepository.save(user1);
         userRepository.save(user2);
-        userRepository.save(user3);
 
         // Create sample products
         Product product1 = new Product();
@@ -129,7 +136,7 @@ public class DataInitializer implements CommandLineRunner {
         product5.setQuantity(50);
         product5.setDesc("Comfortable cotton t-shirt");
         product5.setPrice(new BigDecimal("19.99"));
-        product5.setUser(user3);
+        product5.setUser(user2);
         product5.setCategory(category3);
         productRepository.save(product5);
 
@@ -138,7 +145,7 @@ public class DataInitializer implements CommandLineRunner {
         product6.setQuantity(30);
         product6.setDesc("Classic denim jeans");
         product6.setPrice(new BigDecimal("79.99"));
-        product6.setUser(user3);
+        product6.setUser(user2);
         product6.setCategory(category3);
         productRepository.save(product6);
 
@@ -147,7 +154,7 @@ public class DataInitializer implements CommandLineRunner {
         product7.setQuantity(25);
         product7.setDesc("High-quality wireless headphones");
         product7.setPrice(new BigDecimal("129.99"));
-        product7.setUser(user1);
+        product7.setUser(admin);
         product7.setCategory(category1);
         productRepository.save(product7);
 

@@ -7,8 +7,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class WebController {
 
     @GetMapping("/")
-    public String index() {
-        return "index";
+    public String home() {
+        return "redirect:/login";
     }
 
     @GetMapping("/products")
